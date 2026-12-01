@@ -14,11 +14,11 @@ C summary output variables
       Include 'puweath.ins'
       Include 'puplant.ins'
       Include 'nitvar.ins'
-      include 'PuSurface.ins'
+      include 'PuSurface.ins'      
       Integer Plevel,e, hourCount
       
       Dimension temp(1000)
-      Real PotentialSoilEvaporation, WidthT,Period
+      Real PotentialSoilEvaporation, Period
       Real SeasonRainfall, SeasonPotenTranspiration,
      &     SeasonActualTranspiration, SeasonPotenSoilEvap,
      &     SeasonActualSoilEvap,SeasonActualInfil,
@@ -29,7 +29,7 @@ cccz output for runoff module
      &     Runoff_Flux,Runoff_Terminal_Flux,Flux_drain,
      &     Runoff_Left_Sum,Runoff_Right_Sum,WaterStorage,
      &     WaterStorage_pre ,Surface_Gas_Flux,FluxGas,
-     $     nitrogenFlux
+     $     nitrogenFlux,tOut,tOld
       
       double precision
      &      ActualInfil,     ! cccz: original infiltration, Q(n) based, so it is a cumulative value.
@@ -53,8 +53,8 @@ cccz output for runoff module
      &     ActualInfil,ActualInfil_02,ActualInfil_03,
      &     FluxGas(NumGD),Surface_Gas_Flux(NumGD),
      &     SumArrayTh(NumNPD), hourCount,
-     &     nitrogenFlux,Flux_drain, 
-     &      ThetaFull, MaxY
+     &     nitrogenFlux,Flux_drain,
+     &      ThetaFull, MaxY, tOld
       Common /SurfaceWaterBalance/ 
      &     SurInput_Flux,Surface_Flux,Bottom_Flux,
      &     Runoff_Flux,Runoff_Terminal_Flux,
@@ -63,18 +63,18 @@ cccz output for runoff module
 
         
       t=Time
-      
-      If(lInput.eq.1) then
+      If (lInput.eq.0) goto 11
 C
 C  Initialize 
 C
-        If (DailyOutput.eq.1) Period=1.0
-        If (HourlyOutput.eq.1) Period=1.0/24.0D0
+
+        Period=1.0/24.0D0  ! period is the same for daily and hourly output but summation occurs over a longer time period for daily output
         NumMod=NumMod+1
         ModNum=NumMod
-        tNext(ModNum) = time
+        tNext(ModNum) = time+ period
+              tOld=time
 
-
+        
 C*** FROM HourlyOut.for BEGIN   
         SumArrayTh=ThNew
         hourCount=0
@@ -126,7 +126,6 @@ C    For gas flux calculation
         Surface_Gas_Flux=0.0
         
 C declare files for output
-        
 	  Open(81,file=NodeGraphics)                      !G03
 	  open(82,file=ElemGraphics)                      !G04
 	  Open(83,file=SurfaceGraphics, recl=450)         !G05
@@ -176,21 +175,25 @@ cccz initialize the mulch output file (analogy to the soil output g03)
      &  "thNew,","Temp"
        iday=int(time)
        call caldat(iday,mm,id,iyyy) 
-       write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy  
+       write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy 
        do n=1, numMulchNode
          Write(2102,2104) Time, Date, mulchNodeCoord(n,1),
      &     mulchNodeCoord(n,2),MulchNodehNew(n),MulchNodeThNew(n),
      &     MulchNodeTmpr(n)
-       enddo
-       
+       enddo       
 
 
 cccz -----------------------------------------------------------------------
        
-      Endif     !end initialization
+        !end initialization
+      Return
+11    continue      
 C
 C Routine calculations every time step
 C
+C output has to be lagged one period behind current time since the write code is called at the end of the hour
+C    or day during which the calculations are performed.  This is because the output is for the previous time step, not the current one.
+
 
 C Potential values:
 
@@ -206,7 +209,7 @@ cccz VarbW is the one adjusted with the runoff module, while VarBW_Record is the
         nRoot=0.0
 cccz We change the usage of VarBW and Varbw_Air
 cccz VarbW is the one adjusted with the runoff module, while Varbw_Air is the one from weather calculation
-        do i=1,NumBp
+        do i=1,NumBP
 	    n=KXB(i)
 cccz one critical issue we need to face is varbW changed in runoff, recommand Varbw_Air             
 cccz	           CumRain=CumRain+varBW(i,1)*width(i)*step
@@ -230,17 +233,17 @@ C  pressure head and flux is calculated CodeW >0 indicates head is set at 0 and 
       	 do i=1,NumBp
 	     n=KXB(i)
 	     
-C calculate N flux in drainage, only consider flow out of the domain (<0) units are g N/cm2 (convert from ug)	   
+C calculate N flux in drainage, only consider flow out of the domain (<0) units are g N/cm2 (convert from ug)	     
 C make sure that the drainage is only calculated for the bottom boundary
-        if (n.gt.nSurf) then
-	     if ((CodeW(n).eq.(-7)).or.(CodeW(n).eq.(2))
+	  if (n.gt.nSurf) then   
+             if ((CodeW(n).eq.(-7)).or.(CodeW(n).eq.(2))
      &             .or.(CodeW(n).eq.(1))) then
 	        Flux_drain=Flux_drain+Q(n)*step
               nitrogenflux=nitrogenflux+min(0.0,Q(n))
      &             *conc(n,1)*step*NO3mass_2_Nmass/1.0e6              ! g N/cm2
       
-           endif
-        endif
+             endif
+          endif
 c case for evaporation
 
 cccz changed varbw to Varbw_Air
@@ -264,9 +267,10 @@ cccz      this is meaningful, recall teh initiation of runoff is @ some time @ s
      &         +(RO(n)-(Q(n)-Varbw_Mulch(i,1)*width(i)))*step    
             
 c           RO(n)=0.0   ! we will use this to store ponded water for next time period
-            FluxAct=FluxAct+max(0.0,QAct(n))*step         !QAct=cm3 at a node /time  , FluxAct =total cm3 of water in all the boundary nodes
+            FluxAct=FluxAct+max(0.0D0,QAct(n))*step         !QAct=cm3 at a node /time  , FluxAct =total cm3 of water in all the boundary nodes
 c            FluxAct=FluxAct+QAct(n)*step
       endif
+ 
 c Calculate the surface flux from gas mover   
       Do jjj=1,NumG
           if (CodeG(n).eq.-4. or. CodeG(n).eq.1) then
@@ -304,30 +308,46 @@ cccz calculation is done, just do an assignment
              SumArrayTh=SumArrayTh + ThNew
              hourCount=hourCount+1
            endif
-11    If(abs(time-tNext(ModNum)).lt.0.001*Step.OR.lInput.eq.1) then
+      tOut=Time-Period 
+      if (DailyOutput.eq.1) then
+          tOut=Time-Period*24.0
+       endif   
+      
+         If(abs(time-tNext(ModNum)).lt.0.001*Step) then
           iday=int(t)
           if (DailyOutput.eq.1) then
              SumArrayTh=SumArrayTh/Real(hourCount)
            endif
-        call caldat(iday,mm,id,iyyy) 
-        write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy  
-          Call ArrNodOut (Date,x,y,NumNP,t,hNew,
+         
+           if (((DailyOutput.eq.1.and.abs(time-int(time)).
+     &          lt.0.001*step)).or.(HourlyOutput.eq.1)) then
+
+       iday=int(tOut)
+C       
+C this block for writing data       
+C
+       call caldat(iday,mm,id,iyyy) 
+       write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy     
+C write nodal data
+          Call ArrNodOut (Date,x,y,NumNP,tOut,hNew,
      !      ThNew,vz,vx,Q,Conc(1,1),NH4,Tmpr,g(1,1), g(1,2),
      !      g(1,3),ugGasCm3air_to_ppm,NumG, NodeArea)
         iitime=int(time)
         diff=abs(time-int(time))
-        If((NShoot.ne.0).and.(abs((time-int(time))).gt.(0.99))) 
+C write root data
+        If((NShoot.ne.0).and.(diff.ge.0.999.or.diff.le.0.001))
      !       then
-             Call ArrRootOut (Date,x,y,t, NumNP,RMassM,RMassY,
+             Call ArrRootOut (Date,x,y,tOut, NumNP,RMassM,RMassY,
      !            RDenM, RDenY, Sink,
      !            cSink(1,1),gSink(1,1))
           ! add calcs of root mass in cell as ppm *(g/g)
             
                
-        Endif 
-          ! calculate N and C in roots (ug/cm3 soil) for output
-          ! note that roots are g/cm3 of soil
-          ! no need to use BD
+        Endif ! NShoot.ne 0
+! calculate N and C in roots (ug/cm3 soil) for output
+! note that roots are g/cm3 of soil
+! no need to use BD
+C prepare and write OM file with root info         
          DO n=1, NumNP
             m=matnumN(n)
             cRoot(n)=RMassM(n)*cContentRootM
@@ -338,18 +358,12 @@ cccz calculation is done, just do an assignment
             cRoot=cRoot*1e6
             nRoot=nRoot*1e6
             
-          Call ArrOrganicMatterOut(Date,x,y,NumNP,t,Ch,Nh,
+          Call ArrOrganicMatterOut(Date,x,y,NumNP,tOut,Ch,Nh,
      !       Cl,Nl, Cm, Nm, cRoot, nRoot)
-        tNext(ModNum) = time + Period
+
 C      
 * This code operates hourly to output data on the surface nodes
 	  
-	  WidthT=0.0
-        Do i= 1, NumBP
-         if (abs(CodeW(KXB(i))).eq.4) then
-           WidthT=WidthT+width(i)
-         endif
-        Enddo
         
 cccz for runoff water storage calculation
 cccz Calculate the total amount of water stay on soil surface
@@ -438,10 +452,13 @@ C Calculate relative available water
               ThetaRelative=RelativeWaterContent(X,Y, ThAvail,ThFull,
      &            rtwt, NumNP, KX, NumElD,NumEl, NMat, MatNumN)
      
+C
+C     Wrtie atmospheric data
 C     Gas unit conversion to ugCo2/cm2
+C
           Surface_Gas_Flux=Surface_Gas_Flux/gridWidth    ! Unit ugCo2 per plant area
                 
-         Write(83,10) t,Date,PotentialSoilEvaporation, 
+         Write(83,10) tOut,Date,PotentialSoilEvaporation, 
      &               ActualSoilEvap,p_ET_EO,
      &              p_ET, CurrentTrans,CumRain,ActualInfil,FLuxAct,
      &              Flux_drain, nitrogenFlux, Runoff_02,cover, PSIM, 
@@ -451,34 +468,46 @@ C     Gas unit conversion to ugCo2/cm2
      &              SeasonActualInfil, ThetaRelative,
      &              (Surface_Gas_Flux(jjj),jjj=1,NumG)
         
-        
-        Write(84,13) t,date,bottomflux,ActualSoilEvap, Wattsm(itime),
-     &     RNS,RNC,WATPOT,WATACT, WATRAT,RNLU,
+C
+C   Write auxiliary data TODO - write only when debug is on move bottom flux (if not repeated)
+C
+         Write(84,13) tOut,date,bottomflux,ActualSoilEvap,
+     &      Wattsm(itime),RNS,RNC,WATPOT,WATACT, WATRAT,RNLU,
      &     Difwat(itime),Cloud,Shadow(itime),Difint(itime),
      &      RowInc(itime),Parint(itime), Radint(itime)
      &                  ! Unit ugCo2 per plant area              
-        
+C
+C  write runoff data -write only when debug is on 
+C
         write(99,'(1F12.4,A12,F14.4,F14.4,F14.4,F14.4,F14.4,F14.4)')    
-     &    time, date, SurInput_Flux, Surface_Flux, Runoff_Terminal_Flux,
+     &    tOut, date, SurInput_Flux, Surface_Flux, Runoff_Terminal_Flux,
      &    WaterStorage, Runoff_Left_Sum,Runoff_Right_Sum
         
         
-cccz ---------------------- mulch ------------------------------------------
-cccz write mulch output, when the mulch module is running "BoolMulchApply=1" (analogy to the soil output g03)
+Cccz ---------------------- mulch ------------------------------------------
+Cccz write mulch output, when the mulch module is running "BoolMulchApply=1" (analogy to the soil output g03)
+C
        if(BoolMulchApply.eq.1) then
-        iday=int(time)
+        iday=int(tOut)
         call caldat(iday,mm,id,iyyy) 
         write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy  
 cccz output for node-base values
         do n=1,numMulchNode
-         Write(2102,2104) Time,Date,mulchNodeCoord(n,1),
+         Write(2102,2104) tOut,Date,mulchNodeCoord(n,1),
      &     mulchNodeCoord(n,2),MulchNodehNew(n),MulchNodeThNew(n),
      &     MulchNodeTmpr(n)
         enddo
       endif        
 cccz ---------------------- finish mulch printing --------------------------
 !        write(*,*) Cumulative_OM_N_sink   
-          
+
+C
+C     finished print events
+C
+
+C 
+C Reset counters and aggregation variables for the next write event
+C
         if (DailyOutput.eq.1) then
              SumArrayTh=0.0
              hourCount=0
@@ -494,7 +523,7 @@ cccz ---------------------- finish mulch printing --------------------------
 	  CumRain=0.0
         nitrogenFLux=0.0
 	  PotentialSoilEvaporation=0.0
-
+        Cumulative_OM_N_sink=0.0       
 cccz reset runoff values
 	  Runoff=0.0
         Runoff_02=0.0
@@ -517,12 +546,15 @@ cccz runoff water balance term
 cccz end
 
 C Gas flux 
-        FluxGas=0.0
-        Surface_Gas_Flux=0.0 
-        
+          FluxGas=0.0 
+          Surface_Gas_Flux=0.0
+        Endif ! for daily time step output 
+C   set next time step
+          tNext(ModNum) = time + Period 
+
 	  Endif  !end loop for this timestep
 C*** FROM HourlyOut.for END
-           
+        tOld=time   
       Return
 C10    Call errmes(im,il)
 C format 5 is water, 6 is roots Vy is the last on on this lin
