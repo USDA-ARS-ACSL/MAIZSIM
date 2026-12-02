@@ -133,9 +133,9 @@ C declare files for output
         Open(85,file=OrganicMatterGraphics,recl=300)    !G07
        open(99,file=MassBalanceRunoffFileOut, recl=250)
  
-c NodeGrpahics       
+c NodeGrpahics
       Write(81,5) "Date_time,", "Date,", "X,", "Y,", "hNew,","thNew,",
-     &  "Vx,", "Vy,", "Q,", "NO3N,", "NH4N,","Temp,","Area,", 
+     &  "Vz,", "Vx,", "Q,", "NO3N,", "NH4N,","Temp,","Area,",
      &  "CO2Conc," , "O2Conc,", "N2OConc"
 c Element Graphics 
       Write(82,6) "Date_time,", "Date,", "X,", "Y,", "Node,", 
