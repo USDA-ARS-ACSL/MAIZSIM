@@ -213,9 +213,9 @@ cccz VarbW is the one adjusted with the runoff module, while Varbw_Air is the on
 	    n=KXB(i)
 cccz one critical issue we need to face is varbW changed in runoff, recommand Varbw_Air             
 cccz	           CumRain=CumRain+varBW(i,1)*width(i)*step
-          if(Varbw_Air(i,3).ge.0.0D0) then
+          if(Varbw_Air(i,2).ge.0.0D0) then
             PotentialSoilEvaporation=PotentialSoilEvaporation
-     &        +Varbw_Air(i,3)*width(i)*step
+     &        +Varbw_Air(i,2)*width(i)*step
           endif
 cccz          if (codeW(n).eq.-4) Then
             CumRain=CumRain+Varbw_Air(i,1)*width(i)*step
