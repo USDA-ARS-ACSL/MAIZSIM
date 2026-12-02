@@ -108,6 +108,11 @@ This interface supports the most recent MAIZSIM version.
 
 | Date                      | Description                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
+|11/26/2026 	            | made similar to version in dev version (setsurf02.for)
+11/26/2026 	                | fixed issue wiht daily output not summing correctly and added additional comments
+                                 changed behavior with initialization so it does not operate loop until transport is initiated
+                                 fixed use of index in calculation of available water in output.for
+11/24/2026                  | fixed an error SoilNDen in the N2O molar calculation
 |11/26/2026                 | fixed error in calculation of molecular wt of N2O in soilNDen
 |11/16/2026                 | removed debugging code from hourlywea.for and declared Nlevel as an integer to heatmov.for  
 |11/13/2026 	             |  applied tnext fix , multiplied irrigamt by 24           |
