@@ -413,7 +413,7 @@ C
         Do I = 2,5
           N = I - 1
           J = I + 4
-          D11 = N*0.01721*JDAY
+          D11 = N*0.01721*DayOfYear
           DEC = DEC + SDERP(I)*SIN(D11) + SDERP(J)*COS(D11)
         Enddo
         DEC = DEC*DEGRAD
