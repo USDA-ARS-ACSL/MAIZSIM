@@ -108,6 +108,8 @@ This interface supports the most recent MAIZSIM version.
 
 | Date                      | Description                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
+ 12/2/2026                  |  corrected G03 velocity headers to match vz,vx output order
+ 12/2/2026                  |   changed G05 potential soil evaporation to use varbw_air(:,2)
 |11/26/2026 	            | made similar to version in dev version (setsurf02.for)
 11/26/2026 	                | fixed issue wiht daily output not summing correctly and added additional comments
                                  changed behavior with initialization so it does not operate loop until transport is initiated
