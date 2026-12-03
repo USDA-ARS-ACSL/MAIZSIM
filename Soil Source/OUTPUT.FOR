@@ -319,10 +319,11 @@ cccz calculation is done, just do an assignment
              SumArrayTh=SumArrayTh/Real(hourCount)
            endif
          
-           if (((DailyOutput.eq.1.and.abs(time-int(time)).
+           if (((DailyOutput.eq.1.and.abs(time-dnint(time)).
      &          lt.0.001*step)).or.(HourlyOutput.eq.1)) then
 
        iday=int(tOut)
+       if (DailyOutput.eq.1) iday=nint(tOut)
 C       
 C this block for writing data       
 C
@@ -333,7 +334,7 @@ C write nodal data
      !      ThNew,vz,vx,Q,Conc(1,1),NH4,Tmpr,g(1,1), g(1,2),
      !      g(1,3),ugGasCm3air_to_ppm,NumG, NodeArea)
         iitime=int(time)
-        diff=abs(time-int(time))
+        diff=abs(time-dnint(time))
 C write root data
         If((NShoot.ne.0).and.(diff.ge.0.999.or.diff.le.0.001))
      !       then
@@ -578,6 +579,7 @@ CDT !0/24/2018 modified to output nodal values for roots
      !            RDenM, RDenY,
      !           SinkArr,cSinkArr,gSinkArr)
       Character *10 Date
+      Double Precision t
       Dimension RMassM(NumNP), RMassY(NumNP), RDenM(NumNP), 
      !           RDenY(NumNP),x(NumNP),y(NumNP),
      !         SinkArr(NumNP),cSinkArr(NumNP),gSinkArr(NumNP)
@@ -599,7 +601,8 @@ C/***************************************************/
      !          ThetaArr, vzArr,vxArr,QArr,ConcArr,NH4Arr,TemprArr,
      !          gArr1,gArr2,gArr3,ugGasCm3air_to_ppm, NumG,areaArr)
       Character*10 Date
-      Real x,y,t,Head,ThetaArr,vzArr,vxArr,QArr,ConcArr,NH4Arr,TemprArr,
+      Double Precision t
+      Real x,y,Head,ThetaArr,vzArr,vxArr,QArr,ConcArr,NH4Arr,TemprArr,
      !      gArr1,gArr2,gArr3,ugGasCm3air_to_ppm, areaArr
       Integer NumNP,NumG, n
 
@@ -627,7 +630,7 @@ C/***************************************************/
      !    ManureCArr, ManureNArr, RootCArr, RootNArr)
       character*10 Date
       Integer NumNP
-      Real   t
+      Double Precision t
       Real HumusCArr, HumusNArr, LitterCArr, LitterNArr,
      !      ManureCArr, ManureNArr,RootCArr, RootNArr, 
      !      x, y 
