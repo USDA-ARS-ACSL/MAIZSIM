@@ -288,7 +288,7 @@ c
 c    SInce some routines need the day of the calendar year we need a variable to hold this
 C    since the julian day is referenced to a time longer in the past
         ThisYear=CurYear(date)
-        write (dateT,'("01/01/",i4.4)') ThisYear  
+        write (dateT,'("12/31/",i4.4)') ThisYear-1
         DayOfYear=JDAY-julday(dateT)
 C
 C   ADJUST UNITS FOR WEATHER DATA
