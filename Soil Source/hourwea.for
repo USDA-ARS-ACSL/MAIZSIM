@@ -332,7 +332,7 @@ C          Read(5,*,ERR=10) JDAY,HOUR, DATE1, (CLIMAT(i),i=1,NCD)
 c    SInce some routines need the day of the calendar year we need a variable to hold this
 C    since the julian day is referenced to a time longer in the past
            ThisYear=CurYear(date)
-           write (date,'("01/01/",i4.4)') ThisYear  
+           write (date,'("12/31/",i4.4)') ThisYear-1
            DayOfYear=JDAY-julday(date)
         
            HSR(M)=max(0.0,climat(1))*BSOLAR/3600  ! convert to watts m-2 hard 
@@ -413,7 +413,7 @@ C
         Do I = 2,5
           N = I - 1
           J = I + 4
-          D11 = N*0.01721*JDAY
+          D11 = N*0.01721*DayOfYear
           DEC = DEC + SDERP(I)*SIN(D11) + SDERP(J)*COS(D11)
         Enddo
         DEC = DEC*DEGRAD
