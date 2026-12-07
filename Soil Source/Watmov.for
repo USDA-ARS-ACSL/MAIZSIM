@@ -14,9 +14,7 @@
       
       Double precision A,B,C, B_1, A_1
       Double precision dt,dtOld,t,tOld,PI,DPI,F2
-      real ATG,HSP
-CDT use allocate for large arrays      
-      !Real, allocatable :: A_1(:,:), A(:,:)
+      Double precision ATG,HSP,Delta
 cccz move it to "PuSurface.ins" for public use 
 cccz  Double precision CriticalH, CriticalH_R
       Logical Explic,ItCrit,FreeD
@@ -32,8 +30,6 @@ cccz  Double precision CriticalH, CriticalH_R
      !                MaxIt,TolTh,TolH,dt,dtOld,tOld,
      !                thR(NMatD),hSat(NMatD),
      !                isat(NumBPD),FreeD
-      !allocate (A(MBandD,NumNPD))
-      !allocate (A_1(MBandD,NumNPD))
       If (lInput.eq.0) goto 11  
         FreeD=.true.
         CriticalH=5.1D0
@@ -157,13 +153,11 @@ c  RESET: assembling of the matrixes
 c
       xMul=1.
 
-      !B(:)=0.
-      !F(:)=0.
       Do 212 i=1,NumNP
  
         B(i)=0.
         F(i)=0.
-C added 1 line
+        
         if(lOrt) B1(i)=hNew(i) 
         If (Iter.eq.0) DS(i)=0.
         Do 211 j=1,MBandD
@@ -392,10 +386,11 @@ c Ponded infiltration measurement is from Misha Kouznetzov
 			HSP=0.009D0 !EMPIRICAL PARAMETER, HSP~=dz/3 - was 0.03
 			PI=3.141592653589793238D0
 			DPI=1.0d0/PI
-c            ATG=0.0D0
 			ATG=aTAN((hNew(N))/HSP)+PI/2.0d0 !Continuous Heaviside step function
+              
 c Delta is the derivative of the step function x hnew			
 			Delta=HSP/(HSP*HSP+hNew(n)*hNew(n))*hNew(n) 
+              
 c F2 is a weighting function			
 			F2=(ATG+delta)*DPI
 			F2=Dmin1(F2,1.0D0)
@@ -403,6 +398,7 @@ c F2 is a weighting function
 		   IF(HNEW(N).LT.CriticalH) F2=1.0D-10
          		HNEWS=DMAX1(hNew(N),0.0D0)
   	      	HOLDS=DMAX1(hold(N),0.0D0)	
+              
 c update right and left sides of equation for flux due to the change in the ponded
 c head (if any) 
 	          j=1
@@ -620,7 +616,7 @@ c  hNew will always be the same as hOld?
       Enddo
       
 cdt - calculate actual boundary fluxes to see what we have
-      QAct=0.0
+      QAct(:)=0.0
       Do 1299 n=1,NumNP
         If ((CodeW(n).eq.-4).or.(CodeW(n).eq.1)) then
         QN=B_1(n)+DS(n)+F(n)*(ThNew(n)-ThOld_1(n))/dt 
