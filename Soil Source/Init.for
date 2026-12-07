@@ -168,6 +168,7 @@ c dt
       Sink(:)=0.
       RTWT(:)=0.
       cSink(:,:)=0.
+      cSink_OM(:,:)=0.
       gSink(:,:)=0.
 	gSink_OM=0.
 	gSink_rootY=0.
@@ -250,4 +251,5 @@ c dt
        extract_path = path
        end function extract_path
        
-        
+       
+       
