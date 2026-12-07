@@ -735,7 +735,7 @@ cccz ---------------------------- output of C (whole surface) ------------------
 cccz the assumption is C will be release as CO2 and form a high CO2 layer soil surface
        CO2_to_Air=Mulch_Decompose*PC_mulch*(44.0095D0/12.0107D0)  ! decomposed mulch mass [g]* C mass frac [g/g]* convert C mass to CO2
      &    /(mulchThick*totalMulchWidth*1.0D0)                     ! the whole volume occupied by mulch [cm^3], 1.0D0 cm indicates the scale at the 3rd dimention
-     &    *10D6                                                   ! convert unit [g/cm^3] to [nu g CO2/ cm^3]
+     &    *1.0D6                                                   ! convert unit [g/cm^3] to [nu g CO2/ cm^3]
        
        do n=1,SurNodeIndex
           PG=11920.0                                        !For test, we need to add this as an input, also check for the range of this value
