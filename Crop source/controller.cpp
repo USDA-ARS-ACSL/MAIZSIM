@@ -123,9 +123,9 @@ void CController::initialize()
 	cout <<setiosflags(ios::left) << endl
 		<< " ***********************************************************" << endl
 		<< " *          MAIZSIM: A Simulation Model for Corn           *" << endl
-		<< " *                     VERSION  1.8.2.0 7/23/2026          *" << endl
+		<< " *                     VERSION  1.8.3.0 7/23/2026          *" << endl
 		<< " *                 2DSOIL version 3.1.3.0, 7/23/2026       *" << endl
-		<< " *   USDA-ARS, Adaptive Cropping Sysems Laboratory         *" << endl
+		<< " *   USDA-ARS, Adaptive Cropping Systems Laboratory         *" << endl
 		<< " *   U of Washington, Environmental and Forest Sciences    *" << endl
 		<< " ***********************************************************" << endl
 		<< endl << endl;
