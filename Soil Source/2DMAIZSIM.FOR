@@ -3,7 +3,7 @@
 *     2DSOIL  - Numerical model of two-dimensional soil environment    *
 *                           for field crops                            *
 *                                                                      *
-*             Release 3.1.3.1    9/18/2026                             * 
+*             Release 3.1.4.1    12/9/2026                             * 
 *||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||*
 
       Include 'public.ins'
@@ -60,9 +60,6 @@ cccz surface mulch (physical perspective)
 cccz surface water
       Call Surface_Water_Balance_Adjustment()
       Call SoilNitrogen()
-      if (time>41859.3) then
-          ii=1
-          endif
       Call WaterMover()
       Call SoluteMover()
       Call HeatMover()
