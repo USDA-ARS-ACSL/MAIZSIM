@@ -101,9 +101,9 @@ int CDevelopment::update(const TWeather& wthr)
 			germination.done = true;
 			germination.daytime = wthr.daytime;
 			// initialize T_grow
+			steps = 1;
 			T_grow = T_cur;
 			T_grow_sum = T_cur;
-			steps = 1;
 
 			cout << " Germinated: GDDsum " << GDDsum << " time step (min): " << dt*(24 * 60) << endl;
 		}
