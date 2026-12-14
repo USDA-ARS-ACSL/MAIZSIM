@@ -303,7 +303,10 @@ c..................... Routine calculations
 
 
 c..................... Input daily data
-   11 If((linput.eq.1).OR.idint(t+St).eq.(JDAY+1)) then
+C Keep the crop date current, but change the weather rows only at tNext.
+   11 JDAY=idint(t+St)
+      If(Abs(Time-tNext(ModNum)).lt.0.001*Step.or.lInput.eq.1) then
+      If(linput.eq.1.or.ITIME.eq.24) then
       
       tAtm=t          !insure we call the weather code the next step
       
@@ -813,7 +816,7 @@ c........................End of daily calculations
 C
 C     Further we have hourly calculations
 
-55    If(Abs(Time-tNext(ModNum)).lt.0.001*Step.or.lInput.eq.1) then
+
           
 
        ITIME=Idint(dMOD(t+St,1.D0)/PERIOD+1)
