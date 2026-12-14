@@ -330,7 +330,7 @@ C
        call caldat(iday,mm,id,iyyy) 
        write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy     
 C write nodal data
-          Call ArrNodOut (Date,x,y,NumNP,tOut,hNew,
+          Call ArrNodOut (Date,x,y,tOut,NumNP,hNew,
      !      ThNew,vz,vx,Q,Conc(1,1),NH4,Tmpr,g(1,1), g(1,2),
      !      g(1,3),ugGasCm3air_to_ppm,NumG, NodeArea)
         iitime=int(time)
@@ -359,7 +359,7 @@ C prepare and write OM file with root info
             cRoot=cRoot*1e6
             nRoot=nRoot*1e6
             
-          Call ArrOrganicMatterOut(Date,x,y,NumNP,tOut,Ch,Nh,
+          Call ArrOrganicMatterOut(Date,x,y,tOut,NumNP,Ch,Nh,
      !       Cl,Nl, Cm, Nm, cRoot, nRoot)
 
 C      
@@ -597,7 +597,7 @@ C      Endif
       Return
       End      
 C/***************************************************/
-      subroutine ArrNodOut(Date,x,y,NumNP,t, Head,      
+      subroutine ArrNodOut(Date,x,y,t,NumNP, Head,      
      !          ThetaArr, vzArr,vxArr,QArr,ConcArr,NH4Arr,TemprArr,
      !          gArr1,gArr2,gArr3,ugGasCm3air_to_ppm, NumG,areaArr)
       Character*10 Date
@@ -625,7 +625,7 @@ C/***************************************************/
       Return
       End
   
-      subroutine ArrOrganicMatterOut(Date,x,y,NumNP,t,
+      subroutine ArrOrganicMatterOut(Date,x,y,t,NumNP,
      !   HumusCArr, HumusNArr, LitterCArr, LitterNArr,
      !    ManureCArr, ManureNArr, RootCArr, RootNArr)
       character*10 Date
