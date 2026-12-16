@@ -356,11 +356,14 @@ cccz and make initialization
         i=SurfNodeSurfIndexH(n)           ! NumBP based indices
         k=SurfNodeNodeIndexH(n)           ! NumP based indices
 	  
+  
+        if(hNew(n).le.0.0) then
+          h_pond(n)=0.0					! initialize to 0 here if the soil becomes unsaturated. then the module will not 								! calculate runoff
+          h_pond_temp(n)=0.0
+          RunoffRight_Efflux=0.0
+          RunoffLeft_Efflux=0.0
+          endif     
         h_Pond_Old(n)=h_Pond(n)           ! Save the old ponded depth, h_Pond_Old is within this module
-        if(hNew(n).lt.0.0) then
-          h_pond(n)=0.0					! initialize to 0 here if the soil becomes unsaturated. then the module will not 
-										! calculate runoff
-          endif
         q_Flux_Old(n)=q_Flux(n)           ! Save the old surface flux (not free one), q_Flux_Old is within this module
         Efflux_Old(n)=Efflux(n)           ! Save the old surface flux (free one), Efflux_Old is within this module
         q_Flux_Node_Old(n)=q_Flux_Node(n) ! Save the node flux (free one), q_Flux_Node_Old is within this module
