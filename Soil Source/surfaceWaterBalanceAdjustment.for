@@ -9,6 +9,62 @@ c         equation system may not always work
 c Part III: Not only consider the coupled Saint-Venant, but also set a threshold for "h", the rest will go to the runoff.
 c         The momentun equation will be used to estimate the flux speed.???
 c ************************************************************************************************************
+cccz ----------------------------------------------------------------------
+cccz Surface_Water_Balance_Adjustment
+cccz
+cccz PURPOSE
+cccz   Update surface ponding and runoff along the ordered surface boundary.
+cccz   The routine routes water between neighboring surface nodes, limits
+cccz   ponded depth, and passes the resulting water fluxes to the soil
+cccz   water boundary conditions.
+cccz
+cccz INPUTS AND DEPENDENCIES
+cccz   Uses model state from public.ins, puweath.ins, and PuSurface.ins.
+cccz   Important inputs include:
+cccz     lInput             initialization flag (1 initializes this routine)
+cccz     CodeW, KXB         boundary-node identifiers and water-boundary codes
+cccz     X, Y, KX           mesh geometry and element connectivity
+cccz     RO                 runoff supplied by the soil/weather calculation
+cccz     step, width        time-step and surface-node width
+cccz     mulch and ponding  surface storage and boundary-condition state
+cccz
+cccz   Surface nodes are selected where CodeW is +4 or -4. The routine
+cccz   orders those nodes along the surface and builds node-index mappings.
+cccz
+cccz STATE
+cccz   The /SurWaterBalance/ common block retains surface geometry mappings,
+cccz   previous-step values, iteration work arrays, and runoff limits between
+cccz   calls. On the first call (lInput = 1), ponding, flux, runoff history,
+cccz   and surface geometry state are initialized.
+cccz
+cccz CALCULATION OVERVIEW
+cccz   1. Build an ordered list of surface boundary nodes and segment lengths.
+cccz   2. Return early when soil ponding is handled by another mode, time
+cccz      moves backward, or the surface has no ponding/flux/runoff to process.
+cccz   3. Save the previous state and calculate runoff intensity at each node.
+cccz   4. Estimate inter-node surface flux using a Saint-Venant-style momentum
+cccz      balance, then update ponded depth from flux divergence and runoff.
+cccz   5. Limit ponding using a critical depth. Route excess water to edge
+cccz      runoff or neighboring-node efflux according to surface topology.
+cccz   6. Redistribute water between nodes to smooth ponding while respecting
+cccz      local surface elevations and available water.
+cccz   7. Iterate flux and depth estimates until changes are small or the
+cccz      iteration limit is reached.
+cccz   8. Couple the final surface state to soil infiltration, update boundary
+cccz      fluxes, and set temperature/gas boundary conditions for ponded nodes.
+cccz
+cccz MAIN STATE AND OUTPUTS
+cccz   h_Pond             ponded depth at each ordered surface node
+cccz   q_Flux             inter-node surface flux
+cccz   Efflux             free surface flow routed between surface nodes
+cccz   RunoffLeft/Right   runoff leaving the left and right domain edges
+cccz   Exflux             rate corresponding to accumulated exchange volume
+cccz   VarBW, Q, hNew     adjusted soil-water boundary flux/head state
+cccz   CodeW, CodeT, CodeG boundary-condition codes updated as needed
+cccz
+cccz The source comments indicate length in cm and time in days; verify units
+cccz against the calling model and included common-block declarations.
+cccz ----------------------------------------------------------------------
 
       Subroutine Surface_Water_Balance_Adjustment()
       include 'public.ins'
@@ -83,10 +139,11 @@ c the basic usage of this portion is to provide an initialization
         
           
 cccz CriticalH_R is the assumed surface height of ponded water before free flow occur
-        CriticalH_R=0.1D0
+c set to the value used in watermover
+        CriticalH_R=CriticalH
 cccz_this will be a new adjustment for runoff (mulch can hold more surface water)
       if (residueApplied.le.0) then 
-         CriticalH_R=0.1D0  
+         CriticalH_R=CriticalH  
       else
          CriticalH_R=mulchThick*WaterStorageFrac
       endif  
@@ -94,7 +151,7 @@ cccz_try
 c        CriticalH_R=5.0D0
           
 cccz CriticalH is for soil water module for 
-        !CriticalH=5.101D0
+       !CriticalH=5.101D0
           
 cccz We treat runoff is a submodule of weather, but iterated with watermov
 cccz but we do not need a module number because this runoff process is always consistent with water/heat_mov
@@ -278,14 +335,14 @@ cccz if the time step move backwards, return
           Q(nn)=-Width(kk)*VarBW_mulch(kk,3)
       enddo          
       
-      CriticalH_R=0.1D0 
+      CriticalH_R=CriticalH 
       if (residueApplied.le.0) then 
-         CriticalH_R=0.1D0  
+         CriticalH_R=CriticalH  
       else
         if(mulchThick.ge.thresholdThick) then
           CriticalH_R=mulchThick*WaterStorageFrac
         else
-          CriticalH_R=0.1D0  
+          CriticalH_R=CriticalH 
         endif 
       endif
       
@@ -298,7 +355,12 @@ cccz and make initialization
       do n=1,SurNodeIndex
         i=SurfNodeSurfIndexH(n)           ! NumBP based indices
         k=SurfNodeNodeIndexH(n)           ! NumP based indices
+	  
         h_Pond_Old(n)=h_Pond(n)           ! Save the old ponded depth, h_Pond_Old is within this module
+        if(hNew(n).lt.0.0) then
+          h_pond(n)=0.0					! initialize to 0 here if the soil becomes unsaturated. then the module will not 
+										! calculate runoff
+          endif
         q_Flux_Old(n)=q_Flux(n)           ! Save the old surface flux (not free one), q_Flux_Old is within this module
         Efflux_Old(n)=Efflux(n)           ! Save the old surface flux (free one), Efflux_Old is within this module
         q_Flux_Node_Old(n)=q_Flux_Node(n) ! Save the node flux (free one), q_Flux_Node_Old is within this module
@@ -350,9 +412,9 @@ cccz ------------------------------------------------------------
       
 cccz the second by-pass condition   
 cccz there is no surface ponding water/surface flux, nor runoff (efflux) from soil
-      if((TotalhStay_test.le.0.0D0)
-     &   .and.(TotalqFlux_test.le.0.0D0)
-     &   .and.(TotalR_test.le.0.0D0)) then
+      if((TotalhStay_test.le.0.000001D0)
+     &   .and.(TotalqFlux_test.le.0.0D000010)
+     &   .and.(TotalR_test.le.0.000001D0)) then
 cccz resume the original surface temperature boundary condition (in case it is recovered from surface runoff)
          do i=1, SurNodeIndex
            n=SurfNodeNodeIndexH(i) 
@@ -1060,7 +1122,7 @@ cccz take average between the current iteration and previous iteration steps to 
         RunoffLeft=RunoffLeft_temp
         RunoffRight=RunoffRight_temp
        endif
-       
+
 cccz Now we already solve the SV equation
 cccz assign the flux as water input at each node
 cccz for regular grid, the program can be ended here, after some arrangement
@@ -1938,6 +2000,7 @@ cccz "efflux" is the very free flux
            
 cccz finally, change the "exchange_V" (a volume) to a flux term
         do i=1,SurNodeIndex
+           n=SurfNodeNodeIndexH(i)  
            Exflux(n)=Exchange_V(n)/step
         enddo
         goto 1300
@@ -2540,7 +2603,7 @@ cccz for regular grid, the program can be ended here, after some arrangement
 cccz we need this furthercheck because we need to adjust 
 cccz the ponded height based on the soil infiltrability
 
-       enddo
+       enddo ! n=1 to surfaceNodeIndex
           
 c need to further check h_Pond(n)
 c fix a good h_Pond value based on the topology of the domain
@@ -2859,6 +2922,7 @@ cccz "efflux" is the very free flux
            
 cccz finally, change the "exchange_V" (a volume) to a flux term
        do i=1,SurNodeIndex
+         n=SurfNodeNodeIndexH(i)  
          Exflux(n)=Exchange_V(n)/step
        enddo
 
