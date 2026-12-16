@@ -3,11 +3,12 @@ c p_ET is used to save the difference between the accumulated transpiration in t
 c previous N step and N+1 step; thus in fact it is the potential transpiration rate per time step
 c all output into the g05 file is now per cm2 - water is in mm
 C summary output variables
-!**                    cumRain is the sum of VarBw(,1) which is the rain that is input
-!**                   Actual infil is   Q(i) which is rain - et from varBW(i,3)
-!**                   Flux_act comes from Qact(i) which is the actual flux into or out of a node
+!**                    cumRain is the sum of VarBw(,1) which is the rain that is inputSurInput_Flux
+!**                   Actual infil is   (Q(i) which is rain - et from varBW(i,3))  minus ponded head infiltration 
+!**                   minus net runoff calculated in surface water balance adjustment
+!**				   unsaturatedFlux comes from Qact(i) which is the actual unsaturatedflux into or out of a node
 !**                   FLux_drain is drainage from the bottom of the profile
-!**                   Runoff is calculated as Actual_infil-FLux_act. For a time step
+!**                   Runoff is calculated as Surface. For a time step
 !**                       it may include any evaporation
       subroutine Output ()
       Include 'public.ins'
@@ -26,38 +27,34 @@ C summary output variables
       Character*10 date, Stime
 cccz output for runoff module
       double precision SurInput_Flux,Surface_Flux,Bottom_Flux,
-     &     Runoff_Flux,Runoff_Terminal_Flux,Flux_drain,
+     &     Runoff_Terminal_Flux,Flux_drain,
      &     Runoff_Left_Sum,Runoff_Right_Sum,WaterStorage,
      &     WaterStorage_pre ,Surface_Gas_Flux,FluxGas,
      $     nitrogenFlux,tOut,tOld
       
       double precision
-     &      ActualInfil,     ! cccz: original infiltration, Q(n) based, so it is a cumulative value.
-     &      ActualInfil_02,  ! cccz: this is based on surface mass balance, so totally global.
-     &      ActualInfil_03   ! cccz: this is based on Qact(n), so should be local but can be generated to global, same to the fluxact with a "relu filter"
+     &      ActualInfil     ! cccz: original infiltration, Q(n) based, so it is a cumulative value.
+     
       double precision
-     &     Runoff,       ! cccz: original runoff base on RO: for each surface node, treat rainfall and surface runoff from upper stream as (potential) infiltraiton and this runoff represent the downstream water quantity, REPEATED CALCULATION INCLUDED   ----------  Good if you think soil surface is a "river"
-     &     Runoff_02,    ! cccz: runoff leave the surface: for the whole surface, treat rainfall as input and count the water leave the surface, then distributed evenly along the surface, DO NOT INCLUDE REPEAT CALCULATION, BUT for furrow, CAN BE ZERO even surface water flow inside the domain ----------  Good if you think runoff effects out of your soil domain
-     &     Runoff_03     ! cccz: runoff contribution @ each node: for each surface node, treat rainfall (exclude water income from upper-stream), the real runoff contribution for each node, then average over the soil surface ------- Good for the local runoff, but eventually averaged
-
+     &     Runoff       ! cccz: original runoff base on RO: for each surface node, treat rainfall and surface runoff from upper stream as (potential) infiltraiton and this runoff represent the downstream water quantity, REPEATED CALCULATION INCLUDED   ----------  Good if you think soil surface is a "river"
+ 
       Common /Outcom/NumPoint(2000),NodNum(2000,60),
      &     NumCell(1000),NumElPrint(1000,60),ModNum,
      &     Period, ETO, ActualTrans1,ActualSoilEvap,
      &     pot_ET,pot_ET_EO,bottomFlux, timer,
-     &     FluxAct,PotentialSoilEvaporation,
+     &     unsaturatedFlux,PotentialSoilEvaporation,
      &     CumRain,Cumulative_OM_N_sink,
      &     SeasonRainfall, SeasonPotenTranspiration,
      &     SeasonActualTranspiration, SeasonPotenSoilEvap,
      &     SeasonActualSoilEvap,SeasonActualInfil,CumulativeFlux,
-     &     Runoff,Runoff_02,Runoff_03,
-     &     ActualInfil,ActualInfil_02,ActualInfil_03,
+     &     ActualInfil,
      &     FluxGas(NumGD),Surface_Gas_Flux(NumGD),
      &     SumArrayTh(NumNPD), hourCount,
      &     nitrogenFlux,Flux_drain,
      &      ThetaFull, MaxY, tOld
       Common /SurfaceWaterBalance/ 
      &     SurInput_Flux,Surface_Flux,Bottom_Flux,
-     &     Runoff_Flux,Runoff_Terminal_Flux,
+     &     Runoff_Terminal_Flux,
      &     Runoff_Left_Sum,Runoff_Right_Sum,
      &     WaterStorage,WaterStorage_pre
 
@@ -80,12 +77,8 @@ C*** FROM HourlyOut.for BEGIN
         hourCount=0
         timer=0
         Flux_drain=0.0
-        fluxAct=0.0
+        unsaturatedFlux=0.0
 
-cccz Initialize the runoff block
-        Runoff=0.0
-        Runoff_02=0.0
-        Runoff_03=0.0
 cccz
         
         ActualSoilEvap=0
@@ -94,8 +87,7 @@ cccz
         
 cccz Initialize the infiltration block
         ActualInfil=0
-        ActualInfil_02=0
-        ActualInfil_03=0
+
 cccz
         
         PotentialSoilEvaporation=0.0
@@ -116,7 +108,6 @@ cccz initialize these only for runoff output file
         SurInput_Flux=0.0
         Surface_Flux=0.0
         Bottom_Flux=0.0
-        Runoff_Flux=0.0
         Runoff_Terminal_Flux=0.0
         Runoff_Left_Sum=0.0
         Runoff_Right_Sum=0.0
@@ -135,7 +126,7 @@ C declare files for output
  
 c NodeGrpahics
       Write(81,5) "Date_time,", "Date,", "X,", "Y,", "hNew,","thNew,",
-     &  "Vz,", "Vx,", "Q,", "NO3N,", "NH4N,","Temp,","Area,",
+     &  "Vz,", "Vx,", "Q,", "NO3N,", "NH4N,","Temp,","Area,", 
      &  "CO2Conc," , "O2Conc,", "N2OConc"
 c Element Graphics 
       Write(82,6) "Date_time,", "Date,", "X,", "Y,", "Node,", 
@@ -144,7 +135,7 @@ c Element Graphics
 C G05 file  Surface Graphics       
       Write(83,20) "Date_time,", "Date,", "PSoilEvap,", 
      &      "ASoilEVap,", "PET_PEN,","PE_T_int,","transp,",
-     &      "CumRain,","infil,","FLuxAct,", "Drainage,",
+     &      "CumRain,","infil,","Unsat_Flux,", "Drainage,",
      &       "N_Leach,","Runoff,",
      &      "cover,","PSIM,", "SeasPSoEv,","SeasASoEv," ,"SeasPTran,",
      &      "SeasATran,","SeasRain,",    
@@ -164,7 +155,7 @@ c Organic Matter Graphics
      &            "Manure_N,", "Manure_C,", "Root_N,", "Root_C"
 c Runoff Mass Balance     
 cccz initialize for surface runoff
-       write(99,'(8A20)') 'time,','Date,','Rainfall,','Inifiltration,',
+       write(99,22) 'time,','Date,','Rainfall,','Inifiltration,',
      &    'Runoff@end,', 'WaterStorage,', 
      &    'LeftDischarge,','RightDischarge'
        
@@ -187,7 +178,8 @@ cccz -----------------------------------------------------------------------
        
         !end initialization
       Return
-11    continue      
+11    continue   
+	
 C
 C Routine calculations every time step
 C
@@ -213,15 +205,17 @@ cccz VarbW is the one adjusted with the runoff module, while Varbw_Air is the on
 	    n=KXB(i)
 cccz one critical issue we need to face is varbW changed in runoff, recommand Varbw_Air             
 cccz	           CumRain=CumRain+varBW(i,1)*width(i)*step
-          if(Varbw_Air(i,2).ge.0.0D0) then
+c if varbw(i,3) > 0 it means net evap, rain< evap so no infil, if<0 means net rainfall, no evap, i.e, rainfall is > evap
+c varbw*width is Q but the potential value. here potential evap is calculated after rainfall is accounted for.
+          if(Varbw_Air(n,2).ge.0.0D0) then
             PotentialSoilEvaporation=PotentialSoilEvaporation
-     &        +Varbw_Air(i,2)*width(i)*step
+     &        +Varbw_Air(n,2)*width(n)*step
           endif
 cccz          if (codeW(n).eq.-4) Then
-            CumRain=CumRain+Varbw_Air(i,1)*width(i)*step
-            SurInput_Flux=SurInput_Flux+Varbw_Mulch(i,1)*width(i)*step
-            Cumulative_OM_N_sink=Cumulative_OM_N_sink+cSink_OM(i,1)
-     &         *width(i)* step*thNew(i)*NO3mass_2_Nmass
+            CumRain=CumRain+Varbw_Air(n,1)*width(n)*step
+            SurInput_Flux=SurInput_Flux+Varbw_Mulch(n,1)*width(n)*step
+            Cumulative_OM_N_sink=Cumulative_OM_N_sink+cSink_OM(n,1)
+     &         *width(n)* step*thNew(n)*NO3mass_2_Nmass
 cccz         endif
 	  enddo
 	
@@ -247,28 +241,21 @@ C make sure that the drainage is only calculated for the bottom boundary
 c case for evaporation
 
 cccz changed varbw to Varbw_Air
-          if ((abs(CodeW(n)).eq.4).and.(Varbw_Air(i,3).GT.0)) then
-            ActualSoilEvap=ActualSoilEvap-min(0.0,Q(n))*step
+          if ((abs(CodeW(n)).eq.4).and.(Varbw_Air(n,3).GT.0)) then
+            ActualSoilEvap=ActualSoilEvap-min(0.0,Qact(n))*step
           endif
 c case for rainfall
           if (abs(CodeW(n)).eq.4.or.(((pondingByFlux.eq.1).or.
      &         (pondingByHead.eq.1)))) then
-            ActualInfil=ActualInfil+max(0.0,Qact(n))*step
-            ActualInfil_03=ActualInfil_03+max(0.0,Qact(n))*step
-cccz calculation of runoff
-            Runoff=Runoff+max(Q(i)-Qact(i),0.0D0)*step
-            
+            unsaturatedFlux=unsaturatedFlux+max(0.0,Qact(n))*step  !this is what infiltrates while the soil is unsaturated
+
 cccz the calculation of runoff_03 is relatively complicated
 cccz      first do the input flow, the amound of water from upper stream should be Q-varbw_record (infiltration-rainfall)
 cccz      so eventually, it will be "Rain-Qact"
 cccz      which means that point has positive contribution to the runoff (>0, increase the runoff quantity) or absorb runoff (<0)
 cccz      this is meaningful, recall teh initiation of runoff is @ some time @ some node, we have "Rain>Qact"
-           Runoff_03=Runoff_03
-     &         +(RO(n)-(Q(n)-Varbw_Mulch(i,1)*width(i)))*step    
+   
             
-c           RO(n)=0.0   ! we will use this to store ponded water for next time period
-            FluxAct=FluxAct+max(0.0D0,QAct(n))*step         !QAct=cm3 at a node /time  , FluxAct =total cm3 of water in all the boundary nodes
-c            FluxAct=FluxAct+QAct(n)*step
       endif
  
 c Calculate the surface flux from gas mover   
@@ -286,9 +273,8 @@ C Gas surface flux
 
 cccz
 cccz Surface runoff calculation
-          Surface_Flux=FluxAct
+          Surface_Flux=unsaturatedFlux
           Bottom_Flux=Flux_drain
-          Runoff_Flux=Runoff
           SurInput_Flux=SurInput_Flux
 c we consider the runoff from the terminal edge of the soil profile
 
@@ -301,7 +287,7 @@ cccz calculation of terminal flux for mass balance in runoff module
           Runoff_Right_Sum=Runoff_Right_Sum
      &     +abs(RunoffRight+RunoffRight_Efflux)*step
 cccz calculation is done, just do an assignment         
-          Runoff_02=Runoff_Terminal_Flux
+          Runoff_terminal_Flux=max(Runoff_Terminal_Flux, 1e-10)
 
           
           if(DailyOutput.eq.1) then
@@ -377,8 +363,7 @@ cccz because WATERSTORAGE is not a cumulative value, so we just do it once befor
          enddo 
 cccz
 cccz calculation is done, just do an assignment         
-          Runoff_02=Runoff_Terminal_Flux
-          ActualInfil_02=SurInput_Flux-
+          ActualInfil=SurInput_Flux-
      &      (WaterStorage-WaterStorage_pre)-Runoff_Terminal_Flux
 
 
@@ -392,21 +377,22 @@ cccz unit [water:width(cm)*flux(cm/day)*timestep(day)]/gridWidth * 10 mm/cm
               PotentialSoilEvaporation=PotentialSoilEvaporation
      &        /gridWidth*10.0
               ActualSoilEvap=ActualSoilEvap/gridWidth*10.0
-              FluxAct=FluxAct/gridWidth*10.0
+              unsaturatedFlux=unsaturatedFlux/gridWidth*10.0
               
 cccz the averaged process for actual infiltraiton
               ActualInfil=ActualInfil/gridWidth*10.0
-              ActualInfil_02=ActualInfil_02/gridWidth*10.0
-              ActualInfil_03=ActualInfil_03/gridWidth*10.0
+              SurInput_Flux=SurInput_Flux/gridWidth*10.0
+              Surface_Flux=Surface_Flux/gridWidth*10.0
               
 cccz the averaged process for runoff
-              Runoff = Runoff/gridWidth*10.0
-              Runoff_02=Runoff_02/gridWidth*10.0
-              Runoff_03=Runoff_03/gridWidth*10.0  
+              Runoff_Terminal_Flux=Runoff_Terminal_Flux/gridWidth*10.0
+              Runoff_Left_Sum=Runoff_Left_Sum/gridWidth*10.0
+              Runoff_Right_Sum=Runoff_Right_Sum/gridWidth*10.0
 cccz
               CumRain=CumRain/gridWidth*10.0
               Flux_drain=Flux_drain/gridWidth*10.0   !cccz unit [water:width(cm)*flux(cm/day)*timestep(day)]/gridWidth *10 mm/cm
               CumulativeFlux=CumulativeFlux+Flux_drain
+              WaterStorage=WaterStorage/gridWidth*10.0
 
           
 * dt - value of awupss and pot_et are per half slab as calclated
@@ -461,8 +447,10 @@ C
                 
          Write(83,10) tOut,Date,PotentialSoilEvaporation, 
      &               ActualSoilEvap,p_ET_EO,
-     &              p_ET, CurrentTrans,CumRain,ActualInfil,FLuxAct,
-     &              Flux_drain, nitrogenFlux, Runoff_02,cover, PSIM, 
+     &              p_ET, CurrentTrans,CumRain,ActualInfil,
+     &              unsaturatedFlux,
+     &              Flux_drain, nitrogenFlux, Runoff_Terminal_FLux,
+     &              cover, PSIM, 
      &              SeasonPotenSoilEvap,
      &              SeasonActualSoilEvap, SeasonPotenTranspiration,
      &               SeasonActualTranspiration,  SeasonRainfall,  
@@ -515,35 +503,33 @@ C
            endif
 	  Flux_drain=0
 	  ActualSoilEvap=0
-	  ActualInfil=0
 	  ActualTrans1=AWUPSS
 	  pot_ET=potential_T
 	  pot_ET_EO=Potential_T_EO
 	  timer=0
-	  FluxAct=0.0
+	  unsaturatedFlux=0.0
 	  CumRain=0.0
         nitrogenFLux=0.0
 	  PotentialSoilEvaporation=0.0
         Cumulative_OM_N_sink=0.0       
-cccz reset runoff values
-	  Runoff=0.0
-        Runoff_02=0.0
-        Runoff_03=0.0
+
+
 cccz
 cccz reset ActualInfil values        
 	  ActualInfil=0.0
-        ActualInfil_02=0.0
-        ActualInfil_03=0.0
+
 cccz
         
 cccz runoff water balance term
          Surface_Flux=0.0
          Bottom_Flux=0.0
-         Runoff_Flux=0.0
          Runoff_Terminal_Flux=0.0
          Runoff_Left_Sum=0.0
          Runoff_Right_Sum=0.0
          SurInput_Flux=0.0
+         WaterStorage_pre=0.0
+         WaterStorage=0.0
+         f2=0.0
 cccz end
 
 C Gas flux 
@@ -569,6 +555,8 @@ C format 5 is water, 6 is roots Vy is the last on on this lin
  13   Format (1x,F17.6,',',A15,',',15(F16.3, ','), F16.3)  ! format for second flux data [G06]
  20   Format (1x,25A16)              !format for flux header [G05]
  21   Format (1x,12A16)           ! format for Organic Matter header
+ 22   Format (1x,A5,T17,A5,T31,A9,T46,A14,T61, A12, T74,A14,T88,A15,T104
+     !,A14)               ! format for runoff file header
 2103  Format (1x,A12,T20,A12,T49,A2,T64,A2,T75,A10,T95,A10,T109,A10)
 2104  Format (1x,F17.6,',',A15,',',4(F16.4,','),F16.4)     
       
