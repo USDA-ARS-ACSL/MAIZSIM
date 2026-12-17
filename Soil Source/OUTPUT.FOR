@@ -207,15 +207,15 @@ cccz one critical issue we need to face is varbW changed in runoff, recommand Va
 cccz	           CumRain=CumRain+varBW(i,1)*width(i)*step
 c if varbw(i,3) > 0 it means net evap, rain< evap so no infil, if<0 means net rainfall, no evap, i.e, rainfall is > evap
 c varbw*width is Q but the potential value. here potential evap is calculated after rainfall is accounted for.
-          if(Varbw_Air(n,2).ge.0.0D0) then
+          if(Varbw_Air(i,2).ge.0.0D0) then
             PotentialSoilEvaporation=PotentialSoilEvaporation
-     &        +Varbw_Air(n,2)*width(n)*step
+     &        +Varbw_Air(i,2)*width(i)*step
           endif
 cccz          if (codeW(n).eq.-4) Then
-            CumRain=CumRain+Varbw_Air(n,1)*width(n)*step
-            SurInput_Flux=SurInput_Flux+Varbw_Mulch(n,1)*width(n)*step
+            CumRain=CumRain+Varbw_Air(i,1)*width(i)*step
+            SurInput_Flux=SurInput_Flux+Varbw_Mulch(i,1)*width(i)*step
             Cumulative_OM_N_sink=Cumulative_OM_N_sink+cSink_OM(n,1)
-     &         *width(n)* step*thNew(n)*NO3mass_2_Nmass
+     &         *width(i)* step*thNew(n)*NO3mass_2_Nmass
 cccz         endif
 	  enddo
 	
@@ -241,7 +241,7 @@ C make sure that the drainage is only calculated for the bottom boundary
 c case for evaporation
 
 cccz changed varbw to Varbw_Air
-          if ((abs(CodeW(n)).eq.4).and.(Varbw_Air(n,3).GT.0)) then
+          if ((abs(CodeW(n)).eq.4).and.(Varbw_Air(i,3).GT.0)) then
             ActualSoilEvap=ActualSoilEvap-min(0.0,Qact(n))*step
           endif
 c case for rainfall

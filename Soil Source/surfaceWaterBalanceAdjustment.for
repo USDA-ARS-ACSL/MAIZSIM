@@ -357,7 +357,7 @@ cccz and make initialization
         k=SurfNodeNodeIndexH(n)           ! NumP based indices
 	  
   
-        if(hNew(n).le.0.0) then
+        if(hNew(k).le.0.0) then
           h_pond(n)=0.0					! initialize to 0 here if the soil becomes unsaturated. then the module will not 								! calculate runoff
           h_pond_temp(n)=0.0
           RunoffRight_Efflux=0.0
