@@ -124,7 +124,7 @@ void CController::initialize()
 		<< " ***********************************************************" << endl
 		<< " *          MAIZSIM: A Simulation Model for Corn           *" << endl
 		<< " *                     VERSION  1.8.3.0 12/9/2026          *" << endl
-		<< " *                 2DSOIL version 3.1.4.1, 12/9/2026       *" << endl
+		<< " *                 2DSOIL version 3.1.4.6, 12/18/2026      *" << endl
 		<< " *   USDA-ARS, Adaptive Cropping Systems Laboratory        *" << endl
 		<< " *   U of Washington, Environmental and Forest Sciences    *" << endl
 		<< " ***********************************************************" << endl
