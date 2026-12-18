@@ -299,6 +299,9 @@ cccz calculation is done, just do an assignment
           tOut=Time-Period*24.0
        endif   
       
+         if (time.ge.38834.000000) then
+             iii=1
+             endif
          If(abs(time-tNext(ModNum)).lt.0.001*Step) then
           iday=int(t)
           if (DailyOutput.eq.1) then
@@ -308,8 +311,8 @@ cccz calculation is done, just do an assignment
            if (((DailyOutput.eq.1.and.abs(time-dnint(time)).
      &          lt.0.001*step)).or.(HourlyOutput.eq.1)) then
 
-       iday=int(tOut)
-       if (DailyOutput.eq.1) iday=nint(tOut)
+       iday=int(tOut+step*.001)
+       if (DailyOutput.eq.1) iday=nint(tOut+step*.001)
 C       
 C this block for writing data       
 C
@@ -477,9 +480,6 @@ Cccz ---------------------- mulch ------------------------------------------
 Cccz write mulch output, when the mulch module is running "BoolMulchApply=1" (analogy to the soil output g03)
 C
        if(BoolMulchApply.eq.1) then
-        iday=int(tOut)
-        call caldat(iday,mm,id,iyyy) 
-        write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy  
 cccz output for node-base values
         do n=1,numMulchNode
          Write(2102,2104) tOut,Date,mulchNodeCoord(n,1),

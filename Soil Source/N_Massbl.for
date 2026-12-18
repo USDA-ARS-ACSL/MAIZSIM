@@ -230,7 +230,7 @@ C Fact now works while there is a plant
           fact=fact*10000./1000./1000./1000.    !m2 of slab ->ha, ug-->Kg
           All_N=(Min_N+Org_N+Litter_N+Manure_N
      !           +Ammon_N)*fact
-         iday=int(t)
+         iday=int(t+step*.001)
 	   call caldat(iday,mm,id,iyyy) 
           write (date,'(i2.2,A1,i2.2,A1,i4.4)') mm,'/',id,'/',iyyy  
           write(91,10) 
