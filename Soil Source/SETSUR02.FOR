@@ -1069,7 +1069,7 @@ c
         PSh=FSh(i,xBSTEM,SHADE,xS,ic)
         n_sur=kS(i)
         n=KXB(n_sur)
-        k=codeT(n_sur)
+        k=codeT(n)
         VarBt(n_sur,4)=0.0
         VarBT(n_sur,3)=0.0
         VarBT(n_sur,2)=0.0
