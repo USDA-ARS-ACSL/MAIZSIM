@@ -65,7 +65,7 @@ void crop(struct
 // Parse the file names from the FORTRAN strings passed from 2dsoil
 //KY looks like GNU Fortran handle linebreak differently, making filename detection unusable
 //KY this new macro based on std::string should work on both platforms with smaller code
-#define SETSTR(s, n) std::string s(n, sizeof(n)); s.erase(s.find_last_not_of(" \n\r\t")+1);
+#define SETSTR(s, n) std::string s(n, sizeof(n)); s.erase(s.find_last_not_of(" \n\r\t")+1)
 		SETSTR(varFile, file_public->VarietyFile);
 		SETSTR(GraphicFile, file_public->GraphicsFile);
 		SETSTR(LeafFile, file_public->LeafFileIn);
